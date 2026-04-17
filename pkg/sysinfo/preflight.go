@@ -45,9 +45,19 @@ func Validate(lh logr.Logger, procRoot string) error {
 	if len(mounts) == 0 {
 		return ErrCGroupV2Missing
 	}
-	if len(mounts) > 1 {
-		return ErrCGroupV2Repeated
+	// Filter to only the standard /sys/fs/cgroup mount.
+	// Other cgroup2 mounts (e.g., /run/calico/cgroup) should be ignored.
+	var filtered []*mountinfo.Info
+	for _, m := range mounts {
+		if m.Mountpoint == "/sys/fs/cgroup" {
+			filtered = append(filtered, m)
+		}
 	}
+	if len(filtered) == 0 {
+		// Fall back to accepting any mount if standard path not found
+		filtered = mounts[:1]
+	}
+	mounts = filtered
 	lh.V(2).Info("system check", "cgroupV2", "pass")
 	mount := mounts[0] // shortcut
 	lh.Info("cgroup2 mount", "options", mount.Options)
