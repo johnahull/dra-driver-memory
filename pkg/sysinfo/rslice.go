@@ -38,7 +38,7 @@ func MakeAttributes(sp types.Span) map[resourceapi.QualifiedName]resourceapi.Dev
 	// in the sense we may need to change them; some others, listed last,
 	// are added for compatibility with other DRA drivers until the ecosystem
 	// matures and we get standards for attributes.
-	return map[resourceapi.QualifiedName]resourceapi.DeviceAttribute{
+	attrs := map[resourceapi.QualifiedName]resourceapi.DeviceAttribute{
 		// stable attributes
 		StandardDeviceAttributePrefix + "numaNode": {IntValue: pNode},
 		// incubating attributes
@@ -47,7 +47,15 @@ func MakeAttributes(sp types.Span) map[resourceapi.QualifiedName]resourceapi.Dev
 		// compatibility attributes
 		"dra.cpu/numaNodeID": {IntValue: pNode}, // dra-driver-cpu
 		"dra.net/numaNode":   {IntValue: pNode}, // dranet
+		// standardized topology attributes
+		"resource.kubernetes.io/numaNode": {IntValue: pNode},
 	}
+	if pNode != nil && *pNode >= 0 {
+		if socket, err := getSocketByNUMANode(*pNode); err == nil {
+			attrs["resource.kubernetes.io/cpuSocketID"] = resourceapi.DeviceAttribute{IntValue: ptr.To(socket)}
+		}
+	}
+	return attrs
 }
 
 func MakeCapacity(sp types.Span) map[resourceapi.QualifiedName]resourceapi.DeviceCapacity {
